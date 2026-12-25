@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#ffdf35">
+<title>Pikachu AI — Hello Boss!</title>
+<style>
+:root{--yellow:#ffdf35;--gold:#f5bd00;--ink:#28230d;--cream:#fffdf2;--line:#eee3ad}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Noto Sans Bengali",sans-serif;background:linear-gradient(145deg,#fff8cf,#fffdf2 55%,#fff1a8);color:var(--ink);min-height:100vh}
+.app{max-width:760px;margin:auto;min-height:100vh;display:flex;flex-direction:column;padding:14px}
+header{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--yellow);border:2px solid #e9bd16;border-radius:22px;box-shadow:0 5px 0 #e8c34d}
+.avatar{width:48px;height:48px;border-radius:50%;background:#fff7cc;display:grid;place-items:center;font-size:29px;border:2px solid #e8bd1c}
+h1{font-size:20px;margin:0}header p{margin:2px 0 0;font-size:12px;opacity:.75}
+.status{margin-left:auto;font-size:11px;background:#fff8d8;padding:6px 9px;border-radius:20px}
+main{flex:1;display:flex;flex-direction:column;gap:12px;padding:18px 2px}
+.welcome{text-align:center;padding:22px 12px 10px}.mascot{font-size:58px;filter:drop-shadow(0 4px 0 #efd26b)}.welcome h2{margin:5px 0;font-size:23px}.welcome p{margin:5px auto;color:#756b43;max-width:440px;font-size:14px}
+.messages{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:12px 14px;border-radius:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.bot{align-self:flex-start;background:white;border:1px solid var(--line);border-bottom-left-radius:5px}
+.user{align-self:flex-end;background:#ffeb83;border:1px solid #f1d35c;border-bottom-right-radius:5px}
+.composer{position:sticky;bottom:0;background:#fffdf2;padding:10px;border:1px solid var(--line);border-radius:20px;box-shadow:0 -5px 20px #8b74141a}
+.inputrow{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;min-height:46px;max-height:130px;border:1px solid #e8d98e;border-radius:14px;padding:12px;font:inherit;font-size:15px;outline:none;background:white}
+textarea:focus{border-color:#d4a900}
+button{border:0;border-radius:14px;padding:12px 14px;font-weight:700;background:var(--yellow);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.5;cursor:default}.mic{background:#fff2b2;border:1px solid #ecd36d}.send{min-width:54px}
+.hint{text-align:center;color:#8c8157;font-size:11px;margin:8px 0 0}
+.setup{font-size:12px;color:#756b43;text-align:center;margin:10px 0 2px}
+@media(max-width:480px){.app{padding:9px}.msg{max-width:94%}.status{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div class="avatar">⚡</div><div><h1>Pikachu AI</h1><p>Your friendly AI assistant</p></div><div class="status" id="status">Ready</div></header>
+<main>
+<section class="welcome" id="welcome"><div class="mascot">⚡🐭</div><h2>Hello Boss!</h2><p>আমি পিকাচু! আমাকে যেকোনো প্রশ্ন করতে পারো। AI সার্ভার যুক্ত হলে আমি তোমাকে আসল AI উত্তর দিতে পারব।</p></section>
+<div class="messages" id="messages" aria-live="polite"></div>
+</main>
+<section class="composer">
+<div class="inputrow">
+<button class="mic" id="mic" title="ভয়েসে বলুন">🎤</button>
+<textarea id="prompt" rows="1" placeholder="এখানে মেসেজ লিখুন..."></textarea>
+<button class="send" id="send">➤</button>
+</div>
+<p class="hint">Enter = পাঠান · Shift + Enter = নতুন লাইন</p>
+</section>
+<p class="setup">Pikachu AI Starter · AI উত্তর চালু করতে নিরাপদ backend/API সংযোগ লাগবে।</p>
+</div>
+<script>
+const messages=document.getElementById('messages'), promptBox=document.getElementById('prompt'), statusEl=document.getElementById('status');
+const sendBtn=document.getElementById('send'), micBtn=document.getElementById('mic');
+function addMessage(text,who){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;messages.appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
+async function send(){
+ const text=promptBox.value.trim(); if(!text)return;
+ document.getElementById('welcome').style.display='none'; addMessage(text,'user');promptBox.value='';resize();
+ const waiting=addMessage('একটু অপেক্ষা করো Boss…','bot');statusEl.textContent='Thinking';
+ try{
+   const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text})});
+   if(!response.ok) throw new Error('AI backend not connected');
+   const data=await response.json();
+   waiting.textContent=data.reply || 'সার্ভার থেকে উত্তর পাওয়া যায়নি।';
+   statusEl.textContent='Ready';
+ }catch(e){
+   waiting.textContent='Boss, আমার AI সার্ভার এখনো যুক্ত করা হয়নি। এই পেজের চ্যাট ডিজাইন তৈরি আছে, কিন্তু ChatGPT-এর মতো আসল উত্তর পেতে একটি নিরাপদ backend এবং AI API সংযোগ করতে হবে। API key কখনো এই HTML ফাইলে লিখবে না।';
+   statusEl.textContent='Setup needed';
+ }
+}
+function resize(){promptBox.style.height='auto';promptBox.style.height=Math.min(promptBox.scrollHeight,130)+'px'}
+sendBtn.addEventListener('click',send);
+promptBox.addEventListener('input',resize);
+promptBox.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SpeechRecognition){
+ const rec=new SpeechRecognition();rec.lang='bn-IN';rec.interimResults=false;
+ micBtn.addEventListener('click',()=>{try{rec.start();statusEl.textContent='Listening…'}catch(e){}});
+ rec.onresult=e=>{promptBox.value+=(promptBox.value?' ':'')+e.results[0][0].transcript;resize();statusEl.textContent='Ready'};
+ rec.onerror=()=>statusEl.textContent='Ready';rec.onend=()=>{if(statusEl.textContent==='Listening…')statusEl.textContent='Ready'};
+}else{micBtn.disabled=true;micBtn.title='এই ব্রাউজারে speech recognition সমর্থিত নয়'}
+</script>
+</body>
+</html>
